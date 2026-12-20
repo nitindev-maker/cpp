@@ -35,6 +35,24 @@ After a sync that adds or changes a case, update `leap_test.cpp` by hand: add a
 `TEST_CASE` tagged with the new UUID, using the canonical input and expected
 value.
 
+### Setup in a fresh checkout
+
+`bin/configlet` is git-ignored, and the problem-specifications cache lives
+outside the repository. `tools/course_checks/r20-t002.py` therefore:
+
+1. uses `$CONFIGLET`, `bin/configlet` or a `configlet` on `PATH`. If none is
+   found, it runs `bin/fetch-configlet` (set `R20_NO_FETCH=1` to skip this).
+   On a GitHub API rate limit (HTTP 403), export `GITHUB_TOKEN`;
+   `fetch-configlet` sends it;
+2. lets configlet clone or refresh the cache, which needs network access the
+   first time;
+3. if configlet or the cache still cannot be obtained, prints
+   `REGENERATION SKIPPED: <reason>` and **falls back** to validating the
+   committed `tests.toml` against `leap_test.cpp`. Every included UUID must
+   have exactly one tagged `TEST_CASE`, and every expected value must match
+   the leap rule. The report's `mode` field (`regeneration` or `fallback`)
+   records which path ran. A dropped case fails in both modes.
+
 ## Case-to-output mapping
 
 Source: problem-specifications commit `81954f9` (2026-12-02). All 9 cases are

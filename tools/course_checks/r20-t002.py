@@ -16,6 +16,12 @@ This script:
      leap_test.cpp and checks its year and expected value against canonical-data.json,
      so no case can be silently dropped.
 
+If configlet is missing it runs bin/fetch-configlet (set R20_NO_FETCH=1 to skip).
+If configlet or the problem-specifications cache still cannot be obtained (e.g.
+no network), steps 1-2 are skipped with a clear message and the tool falls back
+to step 3 alone, checking expected values against the leap rule instead of
+canonical-data.json. The report's "mode" says which path ran.
+
 Usage: python3 tools/course_checks/r20-t002.py [--json OUT] [--offline]
 Exit status is non-zero on any failure.
 """
@@ -122,6 +128,37 @@ def parse_tests(text):
     ]
 
 
+def ensure_configlet(report):
+    """Find configlet; if missing, fetch it with the track script (unless R20_NO_FETCH=1)."""
+    configlet = find_configlet()
+    if configlet:
+        report.data["configlet_source"] = "found"
+        return configlet
+    if os.environ.get("R20_NO_FETCH") == "1":
+        report.data["configlet_source"] = "missing (R20_NO_FETCH=1)"
+        return None
+    print("configlet not found; running bin/fetch-configlet ...", flush=True)
+    rc, out, err = run(["bash", str(ROOT / "bin" / "fetch-configlet")], cwd=ROOT)
+    if rc != 0:
+        print(f"bin/fetch-configlet failed (exit {rc}):\n{out}{err}", flush=True)
+    configlet = find_configlet()
+    report.data["configlet_source"] = "fetched" if configlet else f"fetch failed (exit {rc})"
+    return configlet
+
+
+def portable(path):
+    path = Path(path)
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return f"<configlet cache>/{path.name}" if "configlet" in path.parts else path.name
+
+
+def leap_rule(year):
+    """Independent restatement of the specification, used for the fallback."""
+    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", help="write the report to this file")
@@ -130,42 +167,53 @@ def main():
     args = ap.parse_args()
     report = Report()
 
-    configlet = find_configlet()
-    if not report.check("configlet available (run bin/fetch-configlet)", True, configlet is not None):
-        return finish(report, args)
-    rc, ver, _ = run([configlet, "--version"])
-    report.data["configlet"] = {"path": configlet, "version": ver.strip()}
+    # --- 1. regeneration round trip, when configlet and its cache are available ---
+    canonical, fallback_reason = None, None
+    configlet = ensure_configlet(report)
+    if configlet is None:
+        fallback_reason = f"configlet unavailable ({report.data['configlet_source']})"
+    else:
+        rc, ver, _ = run([configlet, "--version"])
+        report.data["configlet"] = {"path": portable(configlet), "version": ver.strip()}
+        # Refresh (or first clone) the cache once; both generations then read it offline.
+        if not args.offline:
+            rc, out, err = run([configlet, "sync", "--tests", "-e", SLUG], cwd=ROOT)
+            report.data["cache_refresh_exit"] = rc
+            if rc not in (0, 1):  # 1 = "not in sync" is fine; the cache was still updated
+                print(f"configlet cache refresh failed (exit {rc}):\n{out}{err}", flush=True)
+        specs = cache_dir()
+        rc, head, _ = run(["git", "-C", str(specs), "rev-parse", "HEAD"])
+        if rc != 0:
+            fallback_reason = "problem-specifications cache not available (no network?)"
+        else:
+            report.data["problem_specifications"] = {"path": portable(specs), "commit": head.strip()}
+            gens = [regenerate(configlet, f"gen{i}", report) for i in (1, 2)]
+            report.data["generations"] = [{k: v for k, v in g.items() if k != "files"} for g in gens]
+            norm_counts = {}
+            for rel in COMPARED:
+                key = rel.as_posix()
+                a, na = normalise(gens[0]["files"][key])
+                b, nb = normalise(gens[1]["files"][key])
+                committed, nc = normalise((ROOT / rel).read_text())
+                norm_counts[key] = {"gen1": na, "gen2": nb, "committed": nc}
+                report.check(f"gen1 == gen2: {key}", True, a == b)
+                report.check(f"generated == committed: {key}", True, a == committed)
+            report.data["timestamp_lines_normalised"] = norm_counts
+            canonical = {
+                c["uuid"]: c
+                for c in json.loads((specs / "exercises" / SLUG / "canonical-data.json").read_text())["cases"]
+            }
+    report.data["mode"] = "regeneration" if fallback_reason is None else "fallback"
+    if fallback_reason:
+        print(f"REGENERATION SKIPPED: {fallback_reason}.\n"
+              "Falling back to validating the committed tests.toml against leap_test.cpp "
+              "(and expected values against the leap rule). Run bin/fetch-configlet with "
+              "network access for the full regeneration check.", flush=True)
+        report.data["fallback_reason"] = fallback_reason
 
-    # Refresh the cache once, then both generations read the same snapshot offline.
-    if not args.offline:
-        rc, out, err = run([configlet, "sync", "--tests", "-e", SLUG], cwd=ROOT)
-        report.check("configlet cache refresh exit code", 0, rc)
-    specs = cache_dir()
-    rc, head, _ = run(["git", "-C", str(specs), "rev-parse", "HEAD"])
-    if not report.check("problem-specifications cache present", 0, rc):
-        return finish(report, args)
-    report.data["problem_specifications"] = {"path": str(specs), "commit": head.strip()}
-
-    gens = [regenerate(configlet, f"gen{i}", report) for i in (1, 2)]
-    report.data["generations"] = [{k: v for k, v in g.items() if k != "files"} for g in gens]
-    norm_counts = {}
-    for rel in COMPARED:
-        key = rel.as_posix()
-        a, na = normalise(gens[0]["files"][key])
-        b, nb = normalise(gens[1]["files"][key])
-        committed, nc = normalise((ROOT / rel).read_text())
-        norm_counts[key] = {"gen1": na, "gen2": nb, "committed": nc}
-        report.check(f"gen1 == gen2: {key}", True, a == b)
-        report.check(f"generated == committed: {key}", True, a == committed)
-    report.data["timestamp_lines_normalised"] = norm_counts
-
-    # Case-to-output mapping: tests.toml (included) -> TEST_CASE -> canonical data.
+    # --- 2. case-to-output mapping: tests.toml (included) -> TEST_CASE -> expected ---
     toml = tomllib.loads((ROOT / COMPARED[0]).read_text())
     included = [u for u, v in toml.items() if v.get("include", True)]
-    canonical = {
-        c["uuid"]: c
-        for c in json.loads((specs / "exercises" / SLUG / "canonical-data.json").read_text())["cases"]
-    }
     tests = parse_tests((ROOT / COMPARED[1]).read_text())
     by_uuid = {}
     for t in tests:
@@ -177,23 +225,27 @@ def main():
     mapping = []
     for uuid in included:
         found = by_uuid.get(uuid, [])
-        canon = canonical.get(uuid)
         row = {"uuid": uuid, "description": toml[uuid]["description"],
                "test": found[0]["name"] if found else None}
         report.check(f"{uuid[:8]} has exactly one test", 1, len(found))
-        if canon and found:
+        if found:
             row.update(year=found[0]["year"], expected=found[0]["expected"])
-            report.check(f"{uuid[:8]} year matches canonical",
-                         canon["input"]["year"], found[0]["year"])
-            report.check(f"{uuid[:8]} expected matches canonical",
-                         canon["expected"], found[0]["expected"])
-        else:
+            report.check(f"{uuid[:8]} expected matches the leap rule",
+                         leap_rule(found[0]["year"]), found[0]["expected"])
+        if canonical is not None:
+            canon = canonical.get(uuid)
             report.check(f"{uuid[:8]} present in canonical data", True, canon is not None)
+            if canon and found:
+                report.check(f"{uuid[:8]} year matches canonical",
+                             canon["input"]["year"], found[0]["year"])
+                report.check(f"{uuid[:8]} expected matches canonical",
+                             canon["expected"], found[0]["expected"])
         mapping.append(row)
     report.data["mapping"] = mapping
     report.data["counts"] = {"tests_toml_included": len(included),
                              "tests_toml_total": len(toml), "test_cases": len(tests)}
-    print(f"cases: {len(included)} included in tests.toml, {len(tests)} TEST_CASEs")
+    print(f"mode: {report.data['mode']}; cases: {len(included)} included in tests.toml, "
+          f"{len(tests)} TEST_CASEs")
     return finish(report, args)
 
 

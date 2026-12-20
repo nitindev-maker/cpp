@@ -152,18 +152,20 @@
   },
   "regeneration": {
     "status": "pass",
+    "mode": "regeneration",
+    "fallback_reason": null,
     "counts": {
       "tests_toml_included": 9,
       "tests_toml_total": 9,
       "test_cases": 9
     },
     "configlet": {
-      "path": "~/NST-SnAI-Final/cpp/bin/configlet",
+      "path": "bin/configlet",
       "version": "4.0.3"
     },
     "problem_specifications": {
-      "path": "~/Library/Caches/exercism/configlet/problem-specifications",
-      "commit": "81954f93026566a011560c8ae3a9a58f18c6b0fd"
+      "path": "<configlet cache>/problem-specifications",
+      "commit": "2d081737e4914003f1b4c83781652c4b3fa0e3f5"
     },
     "timestamp_lines_normalised": {
       "exercises/practice/leap/.meta/tests.toml": {

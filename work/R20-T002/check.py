@@ -142,11 +142,12 @@ def main():
     tool_json = OUT / "regeneration.json"
     rc, out, err = run([sys.executable, str(TOOL), "--json", str(tool_json)], cwd=ROOT)
     (OUT / "regeneration-output.txt").write_text(out + err)
-    check("tools/course_checks/r20-t002.py exit code", 0, rc)
+    if not check("tools/course_checks/r20-t002.py exit code", 0, rc):
+        print("---- tool stdout ----\n" + out + "---- tool stderr ----\n" + err)
     if tool_json.exists():
         regen = json.loads(tool_json.read_text())
         results["regeneration"] = {
-            k: regen.get(k) for k in ("status", "counts", "configlet",
+            k: regen.get(k) for k in ("status", "mode", "fallback_reason", "counts", "configlet",
                                       "problem_specifications", "timestamp_lines_normalised")
         }
         check("regeneration: no case dropped", EXPECTED_TESTS,
@@ -179,7 +180,7 @@ def main():
         if check("test executable exists", True, exe.exists()):
             rc, out, err = run([str(exe), "-r", "xml"], cwd=work)
             check("test executable exit code", 0, rc)
-            (OUT / "catch-report.xml").write_text(out)
+            (OUT / "catch-report.xml").write_text(out.replace(tmp, "<tmp>"))
             try:
                 for tc in ET.fromstring(out).iter("TestCase"):
                     res = tc.find("OverallResult")

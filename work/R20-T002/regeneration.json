@@ -1,11 +1,13 @@
 {
+  "configlet_source": "found",
   "configlet": {
-    "path": "~/NST-SnAI-Final/cpp/bin/configlet",
+    "path": "bin/configlet",
     "version": "4.0.3"
   },
+  "cache_refresh_exit": 0,
   "problem_specifications": {
-    "path": "~/Library/Caches/exercism/configlet/problem-specifications",
-    "commit": "81954f93026566a011560c8ae3a9a58f18c6b0fd"
+    "path": "<configlet cache>/problem-specifications",
+    "commit": "2d081737e4914003f1b4c83781652c4b3fa0e3f5"
   },
   "generations": [
     {
@@ -29,6 +31,7 @@
       "committed": 0
     }
   },
+  "mode": "regeneration",
   "mapping": [
     {
       "uuid": "6466b30d-519c-438e-935d-388224ab5223",
@@ -103,24 +106,6 @@
   "python": "3.15.2",
   "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "assertions": [
-    {
-      "name": "configlet available (run bin/fetch-configlet)",
-      "expected": true,
-      "actual": true,
-      "pass": true
-    },
-    {
-      "name": "configlet cache refresh exit code",
-      "expected": 0,
-      "actual": 0,
-      "pass": true
-    },
-    {
-      "name": "problem-specifications cache present",
-      "expected": 0,
-      "actual": 0,
-      "pass": true
-    },
     {
       "name": "gen1: configlet sync --update exit code",
       "expected": 0,
@@ -208,6 +193,18 @@
       "pass": true
     },
     {
+      "name": "6466b30d expected matches the leap rule",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "name": "6466b30d present in canonical data",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
       "name": "6466b30d year matches canonical",
       "expected": 2015,
       "actual": 2015,
@@ -223,6 +220,18 @@
       "name": "ac227e82 has exactly one test",
       "expected": 1,
       "actual": 1,
+      "pass": true
+    },
+    {
+      "name": "ac227e82 expected matches the leap rule",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "name": "ac227e82 present in canonical data",
+      "expected": true,
+      "actual": true,
       "pass": true
     },
     {
@@ -244,6 +253,18 @@
       "pass": true
     },
     {
+      "name": "4fe9b84c expected matches the leap rule",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "name": "4fe9b84c present in canonical data",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
       "name": "4fe9b84c year matches canonical",
       "expected": 1996,
       "actual": 1996,
@@ -259,6 +280,18 @@
       "name": "7fc6aed7 has exactly one test",
       "expected": 1,
       "actual": 1,
+      "pass": true
+    },
+    {
+      "name": "7fc6aed7 expected matches the leap rule",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "name": "7fc6aed7 present in canonical data",
+      "expected": true,
+      "actual": true,
       "pass": true
     },
     {
@@ -280,6 +313,18 @@
       "pass": true
     },
     {
+      "name": "78a7848f expected matches the leap rule",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "name": "78a7848f present in canonical data",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
       "name": "78a7848f year matches canonical",
       "expected": 2100,
       "actual": 2100,
@@ -295,6 +340,18 @@
       "name": "9d70f938 has exactly one test",
       "expected": 1,
       "actual": 1,
+      "pass": true
+    },
+    {
+      "name": "9d70f938 expected matches the leap rule",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "name": "9d70f938 present in canonical data",
+      "expected": true,
+      "actual": true,
       "pass": true
     },
     {
@@ -316,6 +373,18 @@
       "pass": true
     },
     {
+      "name": "42ee56ad expected matches the leap rule",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "name": "42ee56ad present in canonical data",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
       "name": "42ee56ad year matches canonical",
       "expected": 2000,
       "actual": 2000,
@@ -334,6 +403,18 @@
       "pass": true
     },
     {
+      "name": "57902c77 expected matches the leap rule",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
+      "name": "57902c77 present in canonical data",
+      "expected": true,
+      "actual": true,
+      "pass": true
+    },
+    {
       "name": "57902c77 year matches canonical",
       "expected": 2400,
       "actual": 2400,
@@ -349,6 +430,18 @@
       "name": "c30331f6 has exactly one test",
       "expected": 1,
       "actual": 1,
+      "pass": true
+    },
+    {
+      "name": "c30331f6 expected matches the leap rule",
+      "expected": false,
+      "actual": false,
+      "pass": true
+    },
+    {
+      "name": "c30331f6 present in canonical data",
+      "expected": true,
+      "actual": true,
       "pass": true
     },
     {
