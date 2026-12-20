@@ -120,12 +120,12 @@ def build_and_test(work, label):
     rc, _, err = run(["cmake", "-S", ".", "-B", "build", "-DEXERCISM_RUN_ALL_TESTS=ON"], cwd=work)
     if not check(f"{label}: cmake configure exit code", 0, rc):
         print(err[-2000:])
-        return None, {}
+        return None, {}, ""
     # The ALL target also runs the tests; build the executable only, then run it.
     rc, out, err = run(["cmake", "--build", "build", "--target", "meetup"], cwd=work)
     if not check(f"{label}: build exit code", 0, rc):
         print(out[-2000:], err[-2000:])
-        return None, {}
+        return None, {}, ""
     rc, out, _ = run([str(work / "build" / "meetup"), "-r", "xml"], cwd=work)
     cases = {}
     try:
@@ -308,7 +308,8 @@ def main():
         rc1, _, _ = run(["cmake", "-S", ".", "-B", "build"], cwd=probe)
         rc2, _, err = run(["cmake", "--build", "build"], cwd=probe)
         check("probe builds", [0, 0], [rc1, rc2])
-        rc, out, _ = run([str(probe / "build" / "probe")])
+        exe = probe / "build" / "probe"
+        rc, out, _ = run([str(exe)]) if exe.exists() else (None, "", "")
         check("probe exit code", 0, rc)
         reproduced = dict(zip(NAMED_CASES, out.split()))
         results["reproduced_with_reference"] = reproduced
@@ -340,5 +341,16 @@ def finish():
     return 1 if failures else 0
 
 
+def safe_main():
+    """Any unexpected error is recorded as a failure and results.json is still written."""
+    try:
+        return main()
+    except Exception as exc:  # noqa: BLE001 - report, never crash without evidence
+        import traceback
+        traceback.print_exc()
+        check("check ran to completion", "no exception", f"{type(exc).__name__}: {exc}")
+        return finish()
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(safe_main())
